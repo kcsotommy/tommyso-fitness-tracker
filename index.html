@@ -112,21 +112,21 @@
                     <i class="fa-solid fa-person-hiking text-white text-lg"></i>
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">Tommy So減肥大計</h1>
-                        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            BMR 基準 ~1,770–1,800 kcal
+                        <span id="sheetSyncStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            ⏳ 正在連線 Google Sheet...
                         </span>
                     </div>
-                    <p class="text-xs text-gray-400">✍️ 文字／📸 拍照 AI 估算 ｜ 🔗 直連 Google Sheet 雙向同步</p>
+                    <p class="text-xs text-gray-400">📅 自動對齊今日日期 ｜ 🔗 開機自動載入 Google Sheet 數據</p>
                 </div>
             </div>
 
             <!-- Date Selector & Controls -->
             <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                <button type="button" onclick="pullFromGoogleSheet()" class="px-3 py-2 rounded-2xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="直接從 Google Sheet 讀取最新數據">
-                    <i class="fa-solid fa-cloud-arrow-down"></i>
-                    <span class="hidden sm:inline">從 Sheet 讀取</span>
+                <button type="button" onclick="pullFromGoogleSheet(true)" class="px-3 py-2 rounded-2xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="立即重新從 Google Sheet 讀取最新數據">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span class="hidden sm:inline">重新讀取 Sheet</span>
                 </button>
 
                 <button id="apiKeySettingBtn" onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-2xl bg-fitness-surface hover:bg-gray-800 border border-fitness-border text-xs font-semibold text-gray-300 flex items-center gap-1.5 transition" title="設定 Gemini API Key（選填）">
@@ -176,7 +176,7 @@
                 <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full bg-fitness-surface border border-fitness-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
                 <p class="text-[11px] text-gray-400 leading-relaxed">
                     💡 <strong>無 API Key 點算？</strong><br>
-                    1. 喺主畫面用 <strong>「📋 複製指令並開 Gemini」</strong> 跳去免費嘅 <code>gemini.google.com</code> 問完貼返嚟自動填入！<br>
+                    1. 喺主畫面用 <strong>「1. 複製指令開 Gemini」</strong> 跳去免費嘅 <code>gemini.google.com</code> 問完貼返嚟自動填入！<br>
                     2. 或者去 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-sky-400 underline">Google AI Studio</a> 免費拎一組 API Key 貼喺度即可全自動。
                 </p>
             </div>
@@ -194,8 +194,9 @@
         <section class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 bg-fitness-card/80 border border-fitness-border rounded-2xl px-4 py-3">
                 <div class="flex items-center gap-2.5 flex-wrap">
-                    <span id="rowBadge" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-mono font-bold">Row 79</span>
-                    <h2 id="activeDateFullTitle" class="text-base sm:text-lg font-extrabold text-white">2026-11-29（星期日）</h2>
+                    <span id="rowBadge" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-mono font-bold">Row --</span>
+                    <h2 id="activeDateFullTitle" class="text-base sm:text-lg font-extrabold text-white">載入中...</h2>
+                    <span id="todayBadge" class="hidden px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[11px] font-bold">今日</span>
                     <span id="dayStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">進行中 (待收工截圖)</span>
                 </div>
                 <div class="flex items-center gap-2 text-xs text-gray-400">
@@ -288,7 +289,7 @@
                             </span>
                             <span>✨ Gemini AI 智能估算（文字 / 拍照 / Upload）</span>
                         </h2>
-                        <span class="text-xs text-sky-400 font-semibold">紀錄至 <span id="formDateLabel">11/29</span></span>
+                        <span class="text-xs text-sky-400 font-semibold">紀錄至 <span id="formDateLabel">--/--</span></span>
                     </div>
 
                     <!-- Mode Switcher Tabs (3 Modes: Text, Single Photo, Before/After Compare) -->
@@ -322,9 +323,7 @@
                     <div id="photoSlotsGrid" class="hidden grid-cols-1 gap-3 mb-4">
                         <!-- Slot 1: Before / Main Photo (Separate Camera & Gallery Upload Inputs) -->
                         <div class="relative border-2 border-dashed border-fitness-border hover:border-emerald-500/60 rounded-2xl bg-fitness-surface/50 p-3 transition text-center">
-                            <!-- Camera Input -->
                             <input type="file" id="photoCamBefore" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'before')">
-                            <!-- Upload / Gallery Input (no capture attribute so user can pick from album/files) -->
                             <input type="file" id="photoUploadBefore" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'before')">
 
                             <div id="previewBeforeEmpty" class="py-3 flex flex-col items-center justify-center gap-2">
@@ -660,7 +659,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-chart-column text-sky-400"></i>
-                            <span>每日熱量攝取 vs Fitness 總消耗趨勢</span>
+                            <span>每日熱量攝取 vs Fitness 總消耗趨勢（最近 14 日）</span>
                         </h3>
                         <p class="text-[11px] text-gray-400">藍色：總攝取 ｜ 紅色：總消耗 ｜ 虛線：BMR (~1,780 kcal)</p>
                     </div>
@@ -675,7 +674,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-chart-line text-emerald-400"></i>
-                            <span>每日蛋白質修復達標趨勢 (g)</span>
+                            <span>每日蛋白質修復達標趨勢 (g)（最近 14 日）</span>
                         </h3>
                         <p class="text-[11px] text-gray-400">綠點：已達標 (≥目標) ｜ 黃點：未達標 ｜ 虛線：目標線</p>
                     </div>
@@ -696,7 +695,7 @@
                     </div>
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-white">🔗 直連你的 Google Sheet & 10 欄 TSV 總表</h2>
-                        <p class="text-[11px] text-gray-400">Sheet ID: <code class="text-emerald-300">1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M</code> (gid=957814552)</p>
+                        <p class="text-[11px] text-gray-400">開啟網頁自動讀取試算表；最底部為最新日期紀錄</p>
                     </div>
                 </div>
 
@@ -705,17 +704,13 @@
                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         <span>開啟你的 Google Sheet</span>
                     </a>
-                    <button type="button" onclick="pullFromGoogleSheet()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                    <button type="button" onclick="pullFromGoogleSheet(true)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-cloud-arrow-down"></i>
-                        <span>從 Sheet 讀取同步</span>
+                        <span>重新讀取 Sheet</span>
                     </button>
                     <button id="copyAllTsvBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-copy"></i>
                         <span>複製全部 TSV</span>
-                    </button>
-                    <button id="resetDataBtn" class="px-2.5 py-1.5 rounded-xl bg-fitness-surface hover:bg-gray-700 text-gray-300 border border-fitness-border text-xs font-medium flex items-center gap-1 transition" title="重置為最新對話紀錄">
-                        <i class="fa-solid fa-rotate-left"></i>
-                        <span class="hidden sm:inline">重置</span>
                     </button>
                 </div>
             </div>
@@ -725,11 +720,11 @@
                 <div class="flex flex-col md:flex-row md:items-center gap-2">
                     <div class="flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-cloud-arrow-up text-emerald-400 text-xs"></i>
-                        <span class="text-xs font-bold text-gray-200">寫入 Google Sheet (Apps Script)：</span>
+                        <span class="text-xs font-bold text-gray-200">Apps Script 網址（支援私人讀取＋自動寫入）：</span>
                     </div>
                     <input type="url" id="gasWebAppUrlInput" placeholder="貼上 Web App 網址 (https://script.google.com/macros/s/.../exec)" class="flex-1 min-w-0 bg-fitness-card border border-fitness-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500">
                     <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="saveGasUrl()" class="px-2.5 py-1.5 rounded-xl bg-fitness-card hover:bg-gray-800 border border-fitness-border text-xs text-gray-200 font-semibold transition">儲存網址</button>
+                        <button type="button" onclick="saveGasUrl()" class="px-2.5 py-1.5 rounded-xl bg-fitness-card hover:bg-gray-800 border border-fitness-border text-xs text-gray-200 font-semibold transition">儲存並讀取</button>
                         <button type="button" id="syncCurrentRowBtn" onclick="syncToGoogleSheet('current')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1">
                             <i class="fa-solid fa-rotate"></i>
                             <span>寫入當日</span>
@@ -749,8 +744,7 @@
                 <div id="gasGuideBox" class="hidden pt-2.5 border-t border-fitness-border space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <p class="text-[11px] text-gray-300">
-                            💡 <strong>讀取免設定</strong>（只要你個 Sheet 開咗「知道連結的任何人均可檢視」，撳上方「從 Sheet 讀取同步」即刻載入）。<br>
-                            💡 <strong>自動寫入設定</strong>：喺你個 Google Sheet 按 <strong>「擴充功能 → Apps Script」</strong>，貼上以下已綁定你試算表 ID 嘅程式碼並部署為「網頁應用程式」（存取權選「所有人」）：
+                            💡 <strong>為何開機讀唔到你個 Sheet？</strong> 如果你個 Google Sheet 權限係「受限制（私人）」而無開「知道連結的任何人均可檢視」，瀏覽器就無權直接讀取。只要按以下步驟貼上 Apps Script 並儲存網址，無論公開定私人試算表都會自動雙向同步：
                         </p>
                         <button type="button" onclick="copyGasScriptCode()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold shrink-0">
                             <i class="fa-regular fa-copy mr-1"></i>複製 Script
@@ -803,7 +797,7 @@ function doPost(e) {
                 </div>
             </div>
 
-            <div class="overflow-x-auto max-h-72 rounded-2xl border border-fitness-border">
+            <div class="overflow-x-auto max-h-80 rounded-2xl border border-fitness-border">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead class="sticky top-0 z-10">
                         <tr class="bg-fitness-surface text-gray-300 border-b border-fitness-border whitespace-nowrap">
@@ -835,99 +829,7 @@ function doPost(e) {
         const GOOGLE_SHEET_ID = '1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M';
         const GOOGLE_SHEET_GID = '957814552';
 
-        // --- Default Pre-loaded Dataset (Rows 75 to 79) ---
-        const DEFAULT_LOGS = [
-            {
-                rowNum: 75,
-                date: '2026-11-25',
-                dayOfWeek: '星期三',
-                intake: 2644,
-                protein: 103.7,
-                exercise: '日常步行/輕度活動(395)',
-                workouts: [],
-                move: 395,
-                steps: 8205,
-                totalBurn: 2587,
-                notes: '早餐310(美式炒蛋/厚多士/無糖熱美式)+午餐780(台式雞肉飯少飯/冷泡烏龍茶)+晚餐1450(壽司郎共食1/2份量)+飲品104(維他奶豆乳236ml)',
-                meals: [
-                    { category: '早餐', desc: '美式炒蛋/厚多士/無糖熱美式', kcal: 310, protein: 14.5, consumedPct: 100 },
-                    { category: '午餐', desc: '台式雞肉飯少飯/冷泡烏龍茶', kcal: 780, protein: 34.8, consumedPct: 100 },
-                    { category: '晚餐', desc: '壽司郎共食1/2份量', kcal: 1450, protein: 45.0, consumedPct: 100 },
-                    { category: '飲品', desc: '維他奶豆乳236ml', kcal: 104, protein: 9.4, consumedPct: 100 }
-                ]
-            },
-            {
-                rowNum: 76,
-                date: '2026-11-26',
-                dayOfWeek: '星期四',
-                intake: 2184,
-                protein: 90.8,
-                exercise: '日常步行/輕度活動(297)',
-                workouts: [],
-                move: 297,
-                steps: 3876,
-                totalBurn: 2234,
-                notes: '早餐255(可可脆片38g/明治頂級鮮牛奶160ml)+午餐1230(飲茶：沙嗲金錢肚1舊/炸春卷半條/家鄉鹹薄罉1片/脆皮鮮蝦腸2件/蜜汁叉燒1舊/煎釀茄子1舊/灌湯餃1/4隻/生炒糯米飯約2-3啖連1片臘腸/山竹牛肉球1粒/燒腩仔1粒/牛柏葉1舊/瀨粉1湯匙/炸雲吞1粒/蟹籽燒賣1粒)+晚餐355(老火湯1碗/豆豉鯪魚炒菜心1/3碟/臘味炒飯少少約120g)+飲品104(維他奶豆乳236ml)+甜品240(芋圓紅豆西米糖水半杯)',
-                meals: [
-                    { category: '早餐', desc: '可可脆片38g/明治頂級鮮牛奶160ml', kcal: 255, protein: 8.1, consumedPct: 100 },
-                    { category: '午餐', desc: '飲茶：沙嗲金錢肚1舊/炸春卷半條/家鄉鹹薄罉1片/脆皮鮮蝦腸2件/蜜汁叉燒1舊/煎釀茄子1舊/灌湯餃1/4隻/生炒糯米飯約2-3啖連1片臘腸/山竹牛肉球1粒/燒腩仔1粒/牛柏葉1舊/瀨粉1湯匙/炸雲吞1粒/蟹籽燒賣1粒', kcal: 1230, protein: 58.5, consumedPct: 100 },
-                    { category: '晚餐', desc: '老火湯1碗/豆豉鯪魚炒菜心1/3碟/臘味炒飯少少約120g', kcal: 355, protein: 11.5, consumedPct: 100 },
-                    { category: '飲品', desc: '維他奶豆乳236ml', kcal: 104, protein: 9.4, consumedPct: 100 },
-                    { category: '甜品', desc: '芋圓紅豆西米糖水半杯', kcal: 240, protein: 3.3, consumedPct: 50 }
-                ]
-            },
-            {
-                rowNum: 77,
-                date: '2026-11-27',
-                dayOfWeek: '星期五',
-                intake: 1987,
-                protein: 82.4,
-                exercise: '日常步行/輕度活動(386)',
-                workouts: [],
-                move: 386,
-                steps: 8134,
-                totalBurn: 2361,
-                notes: '早餐795(火腿通粉1碗/炒雙蛋/牛油烘多士1份/熱奶茶走甜1杯)+午餐390(撈即食麵1碗)+晚餐802(壽司郎：辣豚骨拉麵1小碗+炸雞軟骨/南蠻蝦配三文魚子/炙燒芝士明太子玉子燒/炙燒鹽味生三文魚迷你飯/生三文魚配蟹柳沙律/炙燒芝士明太子三文魚/香蔥生三文魚迷你飯/脆脆蝦手卷配蟹柳沙律/大切鹽味醬漬長鰭吞拿魚各1/2份)',
-                meals: [
-                    { category: '早餐', desc: '火腿通粉1碗/炒雙蛋/牛油烘多士1份/熱奶茶走甜1杯', kcal: 795, protein: 34.2, consumedPct: 100 },
-                    { category: '午餐', desc: '撈即食麵1碗', kcal: 390, protein: 8.0, consumedPct: 100 },
-                    { category: '晚餐', desc: '壽司郎：辣豚骨拉麵1小碗+炸雞軟骨/南蠻蝦配三文魚子/炙燒芝士明太子玉子燒/炙燒鹽味生三文魚迷你飯/生三文魚配蟹柳沙律/炙燒芝士明太子三文魚/香蔥生三文魚迷你飯/脆脆蝦手卷配蟹柳沙律/大切鹽味醬漬長鰭吞拿魚各1/2份', kcal: 802, protein: 40.2, consumedPct: 100 }
-                ]
-            },
-            {
-                rowNum: 78,
-                date: '2026-11-28',
-                dayOfWeek: '星期六',
-                intake: 2505,
-                protein: 91.6,
-                exercise: '進行中',
-                workouts: [],
-                move: 0,
-                steps: 0,
-                totalBurn: 0,
-                notes: '午餐880(大家樂焗豬扒飯實食100%肉約60%飯/熱奶茶走甜1杯)+晚餐1625(鳥貴族聚餐含15%buffer：山藥泥鐵板燒/大蔥雞腿肉串/鹽燒雞肉串/南蠻炸雞/天婦羅/枝豆前菜+啤酒6杯)',
-                meals: [
-                    { category: '午餐', desc: '大家樂焗豬扒飯實食100%肉約60%飯/熱奶茶走甜1杯', kcal: 880, protein: 39.8, consumedPct: 75 },
-                    { category: '晚餐', desc: '鳥貴族聚餐含15%buffer：山藥泥鐵板燒/大蔥雞腿肉串/鹽燒雞肉串/南蠻炸雞/天婦羅/枝豆前菜+啤酒6杯', kcal: 1625, protein: 51.8, consumedPct: 100 }
-                ]
-            },
-            {
-                rowNum: 79,
-                date: '2026-11-29',
-                dayOfWeek: '星期日',
-                intake: 0,
-                protein: 0,
-                exercise: '進行中',
-                workouts: [],
-                move: 0,
-                steps: 0,
-                totalBurn: 0,
-                notes: '',
-                meals: []
-            }
-        ];
-
-        const STORAGE_KEY = 'trailwalker_recovery_logs_v5';
+        const STORAGE_KEY = 'trailwalker_recovery_logs_v6';
         const TARGET_STORAGE_KEY = 'trailwalker_protein_target_v1';
         const GAS_URL_STORAGE_KEY = 'trailwalker_gas_webapp_url_v1';
         const GEMINI_KEY_STORAGE_KEY = 'trailwalker_gemini_api_key_v1';
@@ -940,14 +842,73 @@ function doPost(e) {
         let calorieChartInstance = null;
         let proteinChartInstance = null;
 
+        // --- Get Today's Local YYYY-MM-DD String ---
+        function getTodayDateString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getChineseDayOfWeek(dateStr) {
+            const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const d = new Date(dateStr + 'T00:00:00');
+            return days[d.getDay()] || '星期一';
+        }
+
+        // --- Ensure Today's Row Exists & Select Today ---
+        function ensureTodayRowAndSelect() {
+            const todayStr = getTodayDateString();
+            let todayIdx = logs.findIndex(l => l.date === todayStr);
+
+            if (todayIdx === -1) {
+                const maxRowNum = logs.reduce((max, item) => Math.max(max, item.rowNum || 1), 1);
+                logs.push({
+                    rowNum: maxRowNum + 1,
+                    date: todayStr,
+                    dayOfWeek: getChineseDayOfWeek(todayStr),
+                    intake: 0,
+                    protein: 0,
+                    exercise: '進行中',
+                    workouts: [],
+                    move: 0,
+                    steps: 0,
+                    totalBurn: 0,
+                    notes: '',
+                    meals: []
+                });
+                // Sort chronologically by date
+                logs.sort((a, b) => a.date.localeCompare(b.date));
+                todayIdx = logs.findIndex(l => l.date === todayStr);
+            }
+
+            selectedIndex = todayIdx >= 0 ? todayIdx : logs.length - 1;
+        }
+
+        function updateSyncBadge(status, text) {
+            const badge = document.getElementById('sheetSyncStatusBadge');
+            if (status === 'ok') {
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                badge.textContent = text;
+            } else if (status === 'loading') {
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30';
+                badge.textContent = text;
+            } else {
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                badge.textContent = text;
+            }
+        }
+
         // --- Initialization ---
-        function loadState() {
+        async function initApp() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
-                logs = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_LOGS));
+                logs = saved ? JSON.parse(saved) : [];
             } catch (e) {
-                logs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+                logs = [];
             }
+
             const savedTarget = localStorage.getItem(TARGET_STORAGE_KEY);
             if (savedTarget) proteinTarget = parseInt(savedTarget, 10) || 90;
             document.getElementById('proteinTargetInput').value = proteinTarget;
@@ -958,7 +919,12 @@ function doPost(e) {
             const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE_KEY);
             if (savedKey) document.getElementById('geminiApiKeyInput').value = savedKey;
 
-            selectedIndex = logs.length - 1;
+            // Render local state immediately with Today's date first
+            ensureTodayRowAndSelect();
+            renderAll();
+
+            // Automatically fetch latest rows from Google Sheet on load
+            await pullFromGoogleSheet(false);
         }
 
         function saveState() {
@@ -969,20 +935,50 @@ function doPost(e) {
             }
         }
 
-        // --- Direct Google Sheet Read (via Google Visualization JSONP/CSV endpoint) ---
-        window.pullFromGoogleSheet = async function() {
-            showToast('正在從 Google Sheet 讀取最新資料...');
-            const csvUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GOOGLE_SHEET_GID}`;
-            try {
-                const res = await fetch(csvUrl);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const csvText = await res.text();
-                const rows = parseCSV(csvText);
+        // --- Direct Google Sheet Read (Supports both Public CSV & Private Apps Script doGet) ---
+        window.pullFromGoogleSheet = async function(isManualClick = false) {
+            updateSyncBadge('loading', '🔄 正在讀取 Google Sheet...');
+            if (isManualClick) showToast('正在從 Google Sheet 讀取最新資料...');
 
+            const gasUrl = (document.getElementById('gasWebAppUrlInput').value || '').trim();
+            let rawRows = null;
+
+            // Method 1: Try Apps Script doGet if user configured Web App URL (works even for Private Sheets)
+            if (gasUrl) {
+                try {
+                    const res = await fetch(gasUrl);
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json && Array.isArray(json.data)) {
+                            rawRows = json.data;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Apps Script doGet fallback to public CSV:', e);
+                }
+            }
+
+            // Method 2: Try Public Google Visualization CSV endpoint
+            if (!rawRows) {
+                try {
+                    const csvUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GOOGLE_SHEET_GID}&_t=${Date.now()}`;
+                    const res = await fetch(csvUrl);
+                    if (res.ok) {
+                        const csvText = await res.text();
+                        // Check if Google returned an HTML login page instead of CSV (meaning Sheet is private)
+                        if (!csvText.trim().startsWith('<!DOCTYPE') && !csvText.trim().startsWith('<html')) {
+                            rawRows = parseCSV(csvText);
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Public CSV fetch error:', e);
+                }
+            }
+
+            if (rawRows && rawRows.length > 0) {
                 const parsedLogs = [];
-                rows.forEach((cols, rIdx) => {
+                rawRows.forEach((cols, rIdx) => {
                     const dateStr = (cols[0] || '').trim();
-                    // Match YYYY-MM-DD or YYYY/M/D date rows
                     if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(dateStr)) {
                         const normDate = dateStr.replace(/\//g, '-').replace(/-(\d)(?=-|$)/g, '-0$1');
                         const intake = parseFloat((cols[2] || '0').replace(/,/g, '')) || 0;
@@ -993,7 +989,6 @@ function doPost(e) {
                         const totalBurn = parseInt((cols[7] || '0').replace(/,/g, ''), 10) || 0;
                         const notes = (cols[9] || '').trim();
 
-                        // Preserve local meals/photos if date already exists locally and notes match
                         const existing = logs.find(l => l.date === normDate);
                         parsedLogs.push({
                             rowNum: rIdx + 1,
@@ -1009,23 +1004,29 @@ function doPost(e) {
                             notes,
                             meals: (existing && existing.meals && existing.meals.length > 0)
                                 ? existing.meals
-                                : (notes ? [{ category: '試算表匯入', desc: notes, kcal: Math.round(intake), protein: Number(protein.toFixed(1)), consumedPct: 100 }] : [])
+                                : (notes ? [{ category: '試算表紀錄', desc: notes, kcal: Math.round(intake), protein: Number(protein.toFixed(1)), consumedPct: 100 }] : [])
                         });
                     }
                 });
 
                 if (parsedLogs.length > 0) {
                     logs = parsedLogs;
-                    selectedIndex = logs.length - 1;
+                    ensureTodayRowAndSelect();
                     saveState();
                     renderAll();
-                    showToast(`成功從 Google Sheet 同步 ${parsedLogs.length} 日紀錄！`);
-                } else {
-                    showToast('試算表中找不到日期格式 (YYYY-MM-DD) 嘅資料列', true);
+                    updateSyncBadge('ok', `🟢 已同步 Google Sheet (${parsedLogs.length} 日)`);
+                    if (isManualClick) showToast(`已從 Google Sheet 載入 ${parsedLogs.length} 日紀錄，並對齊今日！`);
+                    return;
                 }
-            } catch (err) {
-                console.error(err);
-                showToast('讀取失敗：請確認 Google Sheet 共用權限設為「知道連結的任何人均可檢視」', true);
+            }
+
+            // If failed (e.g. Sheet is private and no Apps Script URL yet)
+            ensureTodayRowAndSelect();
+            renderAll();
+            updateSyncBadge('warn', '🟡 未讀取到 Sheet（請設公開檢視或填 Apps Script）');
+            if (isManualClick) {
+                document.getElementById('gasGuideBox').classList.remove('hidden');
+                showToast('無法讀取試算表：請將 Google Sheet 共用設為「知道連結的任何人均可檢視」，或貼上 Apps Script 網址', true);
             }
         };
 
@@ -1064,24 +1065,6 @@ function doPost(e) {
             setTimeout(() => {
                 toast.classList.add('translate-y-24', 'opacity-0');
             }, 3400);
-        }
-
-        function openConfirmModal(title, desc, onConfirm) {
-            const modal = document.getElementById('confirmModal');
-            document.getElementById('modalTitle').textContent = title;
-            document.getElementById('modalDesc').textContent = desc;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            const close = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-            document.getElementById('modalCancelBtn').onclick = close;
-            document.getElementById('modalConfirmBtn').onclick = () => {
-                close();
-                onConfirm();
-            };
         }
 
         window.toggleApiKeyModal = function() {
@@ -1133,7 +1116,7 @@ function doPost(e) {
             modal.classList.remove('flex');
         };
 
-        // --- Input Mode & Gemini AI Analysis (API + Free Web Gemini Workflow) ---
+        // --- Input Mode & Gemini AI Analysis ---
         window.setInputMode = function(mode) {
             currentInputMode = mode;
             const textBtn = document.getElementById('modeTextBtn');
@@ -1174,7 +1157,6 @@ function doPost(e) {
             document.getElementById('aiTextPromptInput').value = txt;
         };
 
-        // Free No-API Helper: Copy structured prompt & launch gemini.google.com
         window.copyPromptAndOpenGemini = function() {
             const userText = document.getElementById('aiTextPromptInput').value.trim();
             let contextLine = '';
@@ -1254,7 +1236,6 @@ function doPost(e) {
             statusNote.className = 'text-[11px] text-indigo-300 text-center';
 
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-
             const sysInstruction = `你是香港資深運動營養師。請根據用戶輸入的廣東話食物描述或食物相片，估算整份原本熱量(kcal)、整份原本蛋白質(g)及實食比例(consumedPct, 10-100)。請只回傳純 JSON，不要任何 markdown 標記：{"category":"早餐/午餐/下午茶/晚餐/飲品/甜品","desc":"精簡食物名稱與食剩備註","fullKcal":整數,"fullProtein":小數1位,"consumedPct":整數}`;
 
             const parts = [{ text: sysInstruction }];
@@ -1521,14 +1502,9 @@ function doPost(e) {
             return Math.round(entry.intake - entry.totalBurn);
         }
 
-        function getChineseDayOfWeek(dateStr) {
-            const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-            const d = new Date(dateStr + 'T00:00:00');
-            return days[d.getDay()] || '星期一';
-        }
-
         // --- Render Functions ---
         function renderAll() {
+            if (!logs || logs.length === 0) return;
             renderDateSelector();
             renderActiveDayKPIs();
             renderMealBreakdown();
@@ -1540,11 +1516,13 @@ function doPost(e) {
 
         function renderDateSelector() {
             const selector = document.getElementById('dateSelector');
+            const todayStr = getTodayDateString();
             selector.innerHTML = '';
             logs.forEach((entry, idx) => {
                 const opt = document.createElement('option');
                 opt.value = idx;
-                opt.textContent = `Row ${entry.rowNum} · ${entry.date} (${entry.dayOfWeek})`;
+                const isTodayTag = entry.date === todayStr ? ' [今日]' : '';
+                opt.textContent = `Row ${entry.rowNum} · ${entry.date} (${entry.dayOfWeek})${isTodayTag}`;
                 if (idx === selectedIndex) opt.selected = true;
                 selector.appendChild(opt);
             });
@@ -1552,9 +1530,17 @@ function doPost(e) {
 
         function renderActiveDayKPIs() {
             const current = logs[selectedIndex];
+            const todayStr = getTodayDateString();
             document.getElementById('rowBadge').textContent = `Row ${current.rowNum}`;
             document.getElementById('activeDateFullTitle').textContent = `${current.date}（${current.dayOfWeek}）`;
             document.getElementById('formDateLabel').textContent = current.date.slice(5).replace('-', '/');
+
+            const todayBadge = document.getElementById('todayBadge');
+            if (current.date === todayStr) {
+                todayBadge.classList.remove('hidden');
+            } else {
+                todayBadge.classList.add('hidden');
+            }
 
             const statusPill = document.getElementById('dayStatusPill');
             if (current.totalBurn > 0) {
@@ -1753,9 +1739,17 @@ function doPost(e) {
             const tbody = document.getElementById('tsvTableBody');
             tbody.innerHTML = '';
 
-            logs.forEach((entry, idx) => {
+            // Show most recent rows first in table for easy viewing
+            const reversedWithIndex = logs.map((entry, idx) => ({ entry, idx })).reverse();
+
+            reversedWithIndex.forEach(({ entry, idx }) => {
                 const tr = document.createElement('tr');
-                tr.className = idx === selectedIndex ? 'bg-emerald-500/10' : 'hover:bg-fitness-surface/50 transition';
+                tr.className = idx === selectedIndex ? 'bg-emerald-500/15 cursor-pointer' : 'hover:bg-fitness-surface/50 transition cursor-pointer';
+                tr.onclick = (e) => {
+                    if (e.target.closest('button')) return;
+                    selectedIndex = idx;
+                    renderAll();
+                };
 
                 const pBadgeClass = Number(entry.protein) >= proteinTarget ? 'text-emerald-400 font-bold' : 'text-amber-400 font-semibold';
                 const net = calcNet(entry);
@@ -1772,7 +1766,7 @@ function doPost(e) {
                     <td class="py-2.5 px-3 text-gray-300 whitespace-nowrap">${entry.dayOfWeek}</td>
                     <td class="py-2.5 px-3 font-bold text-sky-400 whitespace-nowrap">${Math.round(entry.intake)}</td>
                     <td class="py-2.5 px-3 ${pBadgeClass} whitespace-nowrap">${Number(entry.protein).toFixed(1)}</td>
-                    <td class="py-2.5 px-3 text-gray-300 whitespace-nowrap">${(entry.totalBurn > 0 || (entry.workouts && entry.workouts.length > 0)) ? entry.exercise : '0'}</td>
+                    <td class="py-2.5 px-3 text-gray-300 whitespace-nowrap max-w-[160px] truncate" title="${entry.exercise}">${(entry.totalBurn > 0 || (entry.workouts && entry.workouts.length > 0)) ? entry.exercise : '0'}</td>
                     <td class="py-2.5 px-3 text-rose-300 whitespace-nowrap">${entry.totalBurn > 0 ? entry.move : '0'}</td>
                     <td class="py-2.5 px-3 text-gray-200 whitespace-nowrap">${entry.totalBurn > 0 ? entry.steps.toLocaleString() : '0'}</td>
                     <td class="py-2.5 px-3 font-semibold text-rose-400 whitespace-nowrap">${entry.totalBurn > 0 ? entry.totalBurn : '0'}</td>
@@ -1788,12 +1782,13 @@ function doPost(e) {
             });
         }
 
-        // --- Charts ---
+        // --- Charts (Display latest 14 days so chart remains clean even with 80+ rows) ---
         function renderCharts() {
-            const labels = logs.map(l => `${l.date.slice(5)} (${l.dayOfWeek.replace('星期', '')})`);
-            const intakeData = logs.map(l => Math.round(l.intake));
-            const burnData = logs.map(l => l.totalBurn > 0 ? l.totalBurn : null);
-            const bmrLine = logs.map(() => 1780);
+            const recentLogs = logs.slice(-14);
+            const labels = recentLogs.map(l => `${l.date.slice(5)} (${l.dayOfWeek.replace('星期', '')})`);
+            const intakeData = recentLogs.map(l => Math.round(l.intake));
+            const burnData = recentLogs.map(l => l.totalBurn > 0 ? l.totalBurn : null);
+            const bmrLine = recentLogs.map(() => 1780);
 
             const ctxCal = document.getElementById('calorieChart').getContext('2d');
             if (calorieChartInstance) calorieChartInstance.destroy();
@@ -1839,17 +1834,17 @@ function doPost(e) {
                 }
             });
 
-            const proteinData = logs.map(l => Number(l.protein));
-            const targetLine = logs.map(() => proteinTarget);
+            const proteinData = recentLogs.map(l => Number(l.protein));
+            const targetLine = recentLogs.map(() => proteinTarget);
             const pointColors = proteinData.map(v => v >= proteinTarget ? '#10B981' : '#F59E0B');
 
-            const closedDays = logs.filter(l => l.totalBurn > 0);
+            const closedDays = recentLogs.filter(l => l.totalBurn > 0);
             const avgBadge = document.getElementById('avgProteinBadge');
             if (closedDays.length > 0) {
                 const avgP = closedDays.reduce((s, l) => s + Number(l.protein), 0) / closedDays.length;
-                avgBadge.textContent = `已封盤日均蛋白質: ${avgP.toFixed(1)}g`;
+                avgBadge.textContent = `近14日封盤均蛋白質: ${avgP.toFixed(1)}g`;
             } else {
-                avgBadge.textContent = '已封盤日均蛋白質: --';
+                avgBadge.textContent = '近14日封盤均蛋白質: --';
             }
 
             const ctxPro = document.getElementById('proteinChart').getContext('2d');
@@ -1917,10 +1912,11 @@ function doPost(e) {
             fallbackCopyText(tsv, `已複製 Row ${logs[idx].rowNum} (${logs[idx].date}) 10 欄 TSV！`);
         };
 
-        window.saveGasUrl = function() {
+        window.saveGasUrl = async function() {
             const url = document.getElementById('gasWebAppUrlInput').value.trim();
             localStorage.setItem(GAS_URL_STORAGE_KEY, url);
-            showToast('已儲存 Apps Script Web App 網址');
+            showToast('已儲存 Apps Script 網址，正在讀取試算表...');
+            await pullFromGoogleSheet(true);
         };
 
         window.toggleGasGuide = function() {
@@ -1951,7 +1947,7 @@ function doPost(e) {
                     body: JSON.stringify({ rows: targetRows })
                 });
                 showToast(scope === 'current'
-                    ? `已傳送當日 Row ${logs[selectedIndex].rowNum} 至你的 Google Sheet！`
+                    ? `已傳送當日 (${logs[selectedIndex].date}) 至你的 Google Sheet！`
                     : `已傳送全部 ${targetRows.length} 日紀錄至你的 Google Sheet！`);
             } catch (err) {
                 showToast('同步請求發送失敗，請檢查網址', true);
@@ -1960,8 +1956,7 @@ function doPost(e) {
 
         // --- Event Listeners Binding ---
         document.addEventListener('DOMContentLoaded', () => {
-            loadState();
-            renderAll();
+            initApp();
 
             // Date navigation
             document.getElementById('dateSelector').addEventListener('change', (e) => {
@@ -2117,17 +2112,6 @@ function doPost(e) {
             document.getElementById('copyAllTsvBtn').addEventListener('click', () => {
                 const allTsv = logs.map(formatRowTSV).join('\n');
                 fallbackCopyText(allTsv, `已複製全部 ${logs.length} 日 10 欄 TSV 資料！`);
-            });
-
-            // Reset Data
-            document.getElementById('resetDataBtn').addEventListener('click', () => {
-                openConfirmModal('重置預設紀錄', '確定要清除本機自訂修改，恢復至系統預設紀錄嗎？', () => {
-                    logs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
-                    selectedIndex = logs.length - 1;
-                    saveState();
-                    renderAll();
-                    showToast('已重置為系統預設紀錄');
-                });
             });
         });
     </script>
