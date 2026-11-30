@@ -99,7 +99,7 @@
                             ⏳ 正在連線 Google Sheet...
                         </span>
                     </div>
-                    <p class="text-xs text-gray-400">📊 最近 7 日 ｜ 🧮 Keep Fit!!!</p>
+                    <p class="text-xs text-gray-400">📊 最近 7 日成績 ｜ 🧮 Gayau!!!</p>
                 </div>
             </div>
 
@@ -487,7 +487,7 @@
                             <span>常用補給與飲品（一鍵直接加入當日）</span>
                         </h3>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <button type="button" onclick="quickAddDirect('早餐', '華御結糖心蛋', 73, 7.0)" class="flex items-center justify-between p-2.5 rounded-xl bg-fitness-surface hover:bg-gray-800 border border-fitness-border text-left transition group">
                             <div>
                                 <div class="text-xs font-bold text-white group-hover:text-emerald-400 transition">華御結糖心蛋</div>
@@ -838,7 +838,6 @@ function doPost(e) {
             return logs.slice(-7);
         }
 
-        // Col I = Col C (intake) - Col H (totalBurn)
         function calcNet(entry) {
             const intake = Math.round(Number(entry.intake) || 0);
             const burn = Math.round(Number(entry.totalBurn) || 0);
@@ -905,6 +904,12 @@ function doPost(e) {
             } catch (e) {
                 showToast('瀏覽器儲存空間已滿，建議清理舊相片', true);
             }
+        }
+
+        function autoSyncCurrentDay() {
+            const url = (document.getElementById('gasWebAppUrlInput').value || '').trim();
+            if (!url) return;
+            syncToGoogleSheet('current', true);
         }
 
         window.pullFromGoogleSheet = async function(isManualClick = false) {
@@ -1039,6 +1044,7 @@ function doPost(e) {
             sortAndNumberLogs();
             saveState();
             renderAll();
+            autoSyncCurrentDay();
             showToast(`已更新日期為 ${current.date} (${current.dayOfWeek})`);
         };
 
@@ -1360,6 +1366,7 @@ function doPost(e) {
             syncWorkoutsToExerciseCol(current);
             saveState();
             renderAll();
+            autoSyncCurrentDay();
             showToast(`已加入運動：${name} (-${Math.round(kcal)} kcal)`);
         }
 
@@ -1372,6 +1379,7 @@ function doPost(e) {
             syncWorkoutsToExerciseCol(current);
             saveState();
             renderAll();
+            autoSyncCurrentDay();
             showToast('已移除該運動紀錄');
         };
 
@@ -1456,6 +1464,7 @@ function doPost(e) {
             recalculateDayTotals(current);
             saveState();
             renderAll();
+            autoSyncCurrentDay();
             showToast(`已加入 ${desc} (+${kcal} kcal / +${protein}g P)`);
         };
 
@@ -1467,6 +1476,7 @@ function doPost(e) {
             recalculateDayTotals(current);
             saveState();
             renderAll();
+            autoSyncCurrentDay();
             showToast('已刪除該餐點項目');
         };
 
@@ -1578,7 +1588,6 @@ function doPost(e) {
                 burnStatus.className = 'text-amber-400';
             }
 
-            // KPI 4: Always auto-calculate Col C - Col H
             const netEl = document.getElementById('kpiNetVal');
             const netSub = document.getElementById('kpiNetSub');
             const net = calcNet(current);
@@ -1659,7 +1668,6 @@ function doPost(e) {
             document.getElementById('fitExercise').value = (current.exercise && current.exercise !== '進行中') ? current.exercise : '';
         }
 
-        // 9 Columns (Col A - Col I), Col J removed, Col I = Col C - Col H
         function buildRowArray(entry) {
             const net = calcNet(entry);
             const hasWorkouts = entry.workouts && entry.workouts.length > 0;
@@ -1688,7 +1696,6 @@ function doPost(e) {
             return buildRowArray(entry).join('\t');
         }
 
-        // Render TSV Table ONLY for Last 7 Days with Copy TSV at leftmost column & 9 columns (Col A - Col I)
         function renderTSVTable() {
             const tbody = document.getElementById('tsvTableBody');
             tbody.innerHTML = '';
@@ -1880,14 +1887,17 @@ function doPost(e) {
             fallbackCopyText(code, '已複製 Apps Script 程式碼！');
         };
 
-        window.syncToGoogleSheet = async function(scope) {
+        window.syncToGoogleSheet = async function(scope, isAuto = false) {
             const url = document.getElementById('gasWebAppUrlInput').value.trim();
             if (!url) {
-                document.getElementById('gasGuideBox').classList.remove('hidden');
-                showToast('請先依下方「設定碼」部署 Apps Script 並貼上網址！', true);
+                if (!isAuto) {
+                    document.getElementById('gasGuideBox').classList.remove('hidden');
+                    showToast('請先依下方「設定碼」部署 Apps Script 並貼上網址！', true);
+                }
                 return;
             }
             const idx = getSelectedIndex();
+            if (idx === -1) return;
             const targetRows = scope === 'current'
                 ? [buildRowArray(logs[idx])]
                 : getLast7DaysLogs().map(buildRowArray);
@@ -1899,11 +1909,17 @@ function doPost(e) {
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ rows: targetRows })
                 });
-                showToast(scope === 'current'
-                    ? `已傳送當日 (${logs[idx].date}) 9 欄數據至你的 Google Sheet！`
-                    : `已傳送近 ${targetRows.length} 日紀錄（Col A–I）至你的 Google Sheet！`);
+                if (!isAuto) {
+                    showToast(scope === 'current'
+                        ? `已傳送當日 (${logs[idx].date}) 9 欄數據至你的 Google Sheet！`
+                        : `已傳送近 ${targetRows.length} 日紀錄（Col A–I）至你的 Google Sheet！`);
+                } else {
+                    showToast(`已自動同步當日 (${logs[idx].date}) 數據至 Google Sheet`);
+                }
             } catch (err) {
-                showToast('同步請求發送失敗，請檢查網址', true);
+                if (!isAuto) {
+                    showToast('同步請求發送失敗，請檢查網址', true);
+                }
             }
         };
 
@@ -1965,6 +1981,7 @@ function doPost(e) {
                 recalculateDayTotals(current);
                 saveState();
                 renderAll();
+                autoSyncCurrentDay();
 
                 document.getElementById('mealDesc').value = '';
                 document.getElementById('fullKcalInput').value = '';
@@ -2012,6 +2029,7 @@ function doPost(e) {
 
                 saveState();
                 renderAll();
+                autoSyncCurrentDay();
                 showToast(`已更新 ${current.date} 總消耗並自動計算 Col I = ${calcNet(current)} kcal！`);
             });
 
@@ -2024,6 +2042,7 @@ function doPost(e) {
                 if (logs.some(l => l.date === nextDateStr)) {
                     selectedDateKey = nextDateStr;
                     renderAll();
+                    autoSyncCurrentDay();
                     showToast(`已切換至 ${nextDateStr}`);
                     return;
                 }
@@ -2047,6 +2066,7 @@ function doPost(e) {
                 selectedDateKey = nextDateStr;
                 saveState();
                 renderAll();
+                autoSyncCurrentDay();
                 showToast(`已新增並切換至 ${nextDateStr} (${newEntry.dayOfWeek})！`);
             });
 
