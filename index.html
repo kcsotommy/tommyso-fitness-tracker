@@ -118,13 +118,18 @@
                             BMR 基準 ~1,770–1,800 kcal
                         </span>
                     </div>
-                    <p class="text-xs text-gray-400">✍️ 文字／📸 拍照 Gemini AI 估算 ｜ 🔗 直連 Google Sheet 同步</p>
+                    <p class="text-xs text-gray-400">✍️ 文字／📸 拍照 AI 估算 ｜ 🔗 直連 Google Sheet 雙向同步</p>
                 </div>
             </div>
 
             <!-- Date Selector & Controls -->
             <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                <button id="apiKeySettingBtn" onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-2xl bg-fitness-surface hover:bg-gray-800 border border-fitness-border text-xs font-semibold text-gray-300 flex items-center gap-1.5 transition" title="設定 Gemini API Key（Google Sites / 獨立網頁適用）">
+                <button type="button" onclick="pullFromGoogleSheet()" class="px-3 py-2 rounded-2xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="直接從 Google Sheet 讀取最新數據">
+                    <i class="fa-solid fa-cloud-arrow-down"></i>
+                    <span class="hidden sm:inline">從 Sheet 讀取</span>
+                </button>
+
+                <button id="apiKeySettingBtn" onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-2xl bg-fitness-surface hover:bg-gray-800 border border-fitness-border text-xs font-semibold text-gray-300 flex items-center gap-1.5 transition" title="設定 Gemini API Key（選填）">
                     <i class="fa-solid fa-key text-amber-400"></i>
                     <span class="hidden sm:inline">API Key</span>
                 </button>
@@ -158,8 +163,8 @@
                         <i class="fa-solid fa-key"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-white">Gemini API Key 設定</h3>
-                        <p class="text-[11px] text-gray-400">在 Google Sites 或獨立開啟時使用文字／相片 AI 估算</p>
+                        <h3 class="text-base font-bold text-white">Gemini API Key 設定（選填）</h3>
+                        <p class="text-[11px] text-gray-400">有 Key 可一鍵自動識別；無 Key 可用「網頁版 Gemini 協作」</p>
                     </div>
                 </div>
                 <button onclick="toggleApiKeyModal()" class="w-8 h-8 rounded-full bg-fitness-surface text-gray-400 hover:text-white flex items-center justify-center">
@@ -169,7 +174,11 @@
             <div class="space-y-2">
                 <label class="block text-xs text-gray-300 font-medium">貼上你的 Gemini API Key（僅儲存於本機瀏覽器）：</label>
                 <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full bg-fitness-surface border border-fitness-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                <p class="text-[11px] text-gray-400 leading-relaxed">提示：在 Canvas 預覽環境下留空亦可直接運作；若嵌入 Google Sites 使用，建議填入免費申請的 Gemini API Key。</p>
+                <p class="text-[11px] text-gray-400 leading-relaxed">
+                    💡 <strong>無 API Key 點算？</strong><br>
+                    1. 喺主畫面用 <strong>「📋 複製指令並開 Gemini」</strong> 跳去免費嘅 <code>gemini.google.com</code> 問完貼返嚟自動填入！<br>
+                    2. 或者去 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-sky-400 underline">Google AI Studio</a> 免費拎一組 API Key 貼喺度即可全自動。
+                </p>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="clearGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-fitness-surface hover:bg-gray-700 text-gray-300 text-xs font-medium">清除</button>
@@ -277,7 +286,7 @@
                             <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm">
                                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                             </span>
-                            <span>✨ Gemini AI 智能估算（文字 / 拍照 / 食剩）</span>
+                            <span>✨ Gemini AI 智能估算（文字 / 拍照 / Upload）</span>
                         </h2>
                         <span class="text-xs text-sky-400 font-semibold">紀錄至 <span id="formDateLabel">11/29</span></span>
                     </div>
@@ -290,7 +299,7 @@
                         </button>
                         <button type="button" id="modeSingleBtn" onclick="setInputMode('single')" class="py-2 px-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-camera"></i>
-                            <span>📸 單張拍照</span>
+                            <span>📸 單張相片</span>
                         </button>
                         <button type="button" id="modeCompareBtn" onclick="setInputMode('compare')" class="py-2 px-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-code-compare"></i>
@@ -309,24 +318,38 @@
                         </div>
                     </div>
 
-                    <!-- Photo Upload Slots (Hidden in Text Mode) -->
+                    <!-- Photo Upload / Camera Slots (Hidden in Text Mode) -->
                     <div id="photoSlotsGrid" class="hidden grid-cols-1 gap-3 mb-4">
-                        <!-- Slot 1: Before / Main Photo -->
+                        <!-- Slot 1: Before / Main Photo (Separate Camera & Gallery Upload Inputs) -->
                         <div class="relative border-2 border-dashed border-fitness-border hover:border-emerald-500/60 rounded-2xl bg-fitness-surface/50 p-3 transition text-center">
-                            <input type="file" id="photoInputBefore" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'before')">
-                            <div id="previewBeforeEmpty" onclick="document.getElementById('photoInputBefore').click()" class="cursor-pointer py-4 flex flex-col items-center justify-center gap-1.5">
-                                <div class="w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base">
-                                    <i class="fa-solid fa-camera-retro"></i>
+                            <!-- Camera Input -->
+                            <input type="file" id="photoCamBefore" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'before')">
+                            <!-- Upload / Gallery Input (no capture attribute so user can pick from album/files) -->
+                            <input type="file" id="photoUploadBefore" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'before')">
+
+                            <div id="previewBeforeEmpty" class="py-3 flex flex-col items-center justify-center gap-2">
+                                <span id="slotBeforeLabel" class="text-xs font-bold text-gray-200">食物 / 營養標籤相片</span>
+                                <div class="flex items-center justify-center gap-2 w-full">
+                                    <button type="button" onclick="document.getElementById('photoCamBefore').click()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-camera"></i>
+                                        <span>直接影相</span>
+                                    </button>
+                                    <button type="button" onclick="document.getElementById('photoUploadBefore').click()" class="flex-1 py-2 px-3 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-image"></i>
+                                        <span>相簿 Upload</span>
+                                    </button>
                                 </div>
-                                <span id="slotBeforeLabel" class="text-xs font-bold text-gray-200">點擊影相 或 揀選食物/標籤相片</span>
-                                <span class="text-[11px] text-gray-400">支援手機直接開啟鏡頭拍攝</span>
                             </div>
+
                             <div id="previewBeforeFilled" class="hidden relative">
                                 <img id="imgBefore" src="" alt="食物相片" class="w-full h-40 object-cover rounded-xl border border-fitness-border">
                                 <span id="badgeBeforeTag" class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold">食物相片</span>
                                 <div class="absolute top-2 right-2 flex gap-1.5">
-                                    <button type="button" onclick="document.getElementById('photoInputBefore').click()" class="px-2 py-1 rounded-lg bg-black/75 hover:bg-black text-white text-[11px]" title="重拍/更換">
-                                        <i class="fa-solid fa-rotate"></i>
+                                    <button type="button" onclick="document.getElementById('photoCamBefore').click()" class="px-2 py-1 rounded-lg bg-black/75 hover:bg-black text-emerald-300 text-[11px]" title="重拍">
+                                        <i class="fa-solid fa-camera"></i>
+                                    </button>
+                                    <button type="button" onclick="document.getElementById('photoUploadBefore').click()" class="px-2 py-1 rounded-lg bg-black/75 hover:bg-black text-sky-300 text-[11px]" title="重新上傳">
+                                        <i class="fa-solid fa-image"></i>
                                     </button>
                                     <button type="button" onclick="clearPhoto('before')" class="px-2 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-[11px]" title="移除">
                                         <i class="fa-solid fa-trash"></i>
@@ -337,20 +360,32 @@
 
                         <!-- Slot 2: After Leftover Photo (Visible in Compare Mode) -->
                         <div id="slotAfterContainer" class="hidden relative border-2 border-dashed border-amber-500/40 hover:border-amber-400 rounded-2xl bg-fitness-surface/50 p-3 transition text-center">
-                            <input type="file" id="photoInputAfter" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'after')">
-                            <div id="previewAfterEmpty" onclick="document.getElementById('photoInputAfter').click()" class="cursor-pointer py-4 flex flex-col items-center justify-center gap-1.5">
-                                <div class="w-10 h-10 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center text-base">
-                                    <i class="fa-solid fa-plate-wheat"></i>
+                            <input type="file" id="photoCamAfter" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'after')">
+                            <input type="file" id="photoUploadAfter" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'after')">
+
+                            <div id="previewAfterEmpty" class="py-3 flex flex-col items-center justify-center gap-2">
+                                <span class="text-xs font-bold text-amber-200">食剩後碟底／盒底相片</span>
+                                <div class="flex items-center justify-center gap-2 w-full">
+                                    <button type="button" onclick="document.getElementById('photoCamAfter').click()" class="flex-1 py-2 px-3 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-camera"></i>
+                                        <span>直接影相</span>
+                                    </button>
+                                    <button type="button" onclick="document.getElementById('photoUploadAfter').click()" class="flex-1 py-2 px-3 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-image"></i>
+                                        <span>相簿 Upload</span>
+                                    </button>
                                 </div>
-                                <span class="text-xs font-bold text-amber-200">點擊影相：食剩後碟底／盒底相片</span>
-                                <span class="text-[11px] text-gray-400">AI 會自動比對剩餘飯量與肉量並扣減熱量</span>
                             </div>
+
                             <div id="previewAfterFilled" class="hidden relative">
                                 <img id="imgAfter" src="" alt="食剩後相片" class="w-full h-40 object-cover rounded-xl border border-amber-500/40">
                                 <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-amber-600/90 text-white text-[10px] font-bold">食剩後相片</span>
                                 <div class="absolute top-2 right-2 flex gap-1.5">
-                                    <button type="button" onclick="document.getElementById('photoInputAfter').click()" class="px-2 py-1 rounded-lg bg-black/75 hover:bg-black text-white text-[11px]" title="重拍/更換">
-                                        <i class="fa-solid fa-rotate"></i>
+                                    <button type="button" onclick="document.getElementById('photoCamAfter').click()" class="px-2 py-1 rounded-lg bg-black/75 hover:bg-black text-amber-300 text-[11px]" title="重拍">
+                                        <i class="fa-solid fa-camera"></i>
+                                    </button>
+                                    <button type="button" onclick="document.getElementById('photoUploadAfter').click()" class="px-2 py-1 rounded-lg bg-black/75 hover:bg-black text-sky-300 text-[11px]" title="重新上傳">
+                                        <i class="fa-solid fa-image"></i>
                                     </button>
                                     <button type="button" onclick="clearPhoto('after')" class="px-2 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-[11px]" title="移除">
                                         <i class="fa-solid fa-trash"></i>
@@ -360,14 +395,39 @@
                         </div>
                     </div>
 
-                    <!-- AI Recognition Action Button -->
-                    <div class="mb-4">
+                    <!-- AI Recognition Action Buttons (API Mode + Free No-API Web Gemini Mode) -->
+                    <div class="mb-4 space-y-2">
                         <button type="button" id="aiAnalyzeBtn" onclick="analyzeWithGemini()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
                             <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            <span id="aiAnalyzeBtnText">✨ Gemini 智能估算熱量與蛋白質</span>
+                            <span id="aiAnalyzeBtnText">✨ Gemini API 自動估算（需 API Key）</span>
                         </button>
-                        <p id="aiStatusNote" class="text-[11px] text-gray-400 mt-1.5 text-center">輸入文字或上傳相片後撳掣，Gemini 會自動估算並填入下方表格</p>
+
+                        <!-- Free No-API Gemini Web Helper -->
+                        <div class="bg-fitness-surface/80 border border-fitness-border rounded-2xl p-2.5 space-y-2">
+                            <div class="flex items-center justify-between text-[11px] text-gray-300">
+                                <span class="font-bold text-amber-300"><i class="fa-solid fa-gift mr-1"></i>無 API Key 免費方案（用 Gemini 網頁版）：</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="copyPromptAndOpenGemini()" class="py-2 px-2.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                    <span>1. 複製指令開 Gemini</span>
+                                </button>
+                                <button type="button" onclick="toggleWebPasteBox()" class="py-2 px-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                    <i class="fa-solid fa-paste"></i>
+                                    <span>2. 貼上 Gemini 回覆</span>
+                                </button>
+                            </div>
+                            <div id="webGeminiPasteBox" class="hidden pt-2 border-t border-fitness-border space-y-2">
+                                <textarea id="webGeminiResponseInput" rows="2" placeholder='將 Gemini 網頁版回覆貼喺度，例如：{"category":"午餐","desc":"焗豬扒飯","fullKcal":1050,"fullProtein":42.0,"consumedPct":70}' class="w-full bg-fitness-card border border-fitness-border rounded-xl p-2 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+                                <button type="button" onclick="parseWebGeminiResponse()" class="w-full py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                                    自動解析並填入下方表格
+                                </button>
+                            </div>
+                        </div>
+
+                        <p id="aiStatusNote" class="text-[11px] text-gray-400 text-center">有 API Key 可直接撳紫色掣；無 API Key 可用免費網頁版 Gemini 協作</p>
                     </div>
+
                     <!-- Meal Details & Leftover Consumed % Calculator Form -->
                     <form id="addMealForm" class="space-y-3 pt-3 border-t border-fitness-border">
                         <div class="grid grid-cols-12 gap-2">
@@ -439,7 +499,7 @@
 
             </div>
 
-            <!-- Right Column (6 cols): Quick Presets + Day Meal Breakdown (with Thumbnails) + Apple Watch -->
+            <!-- Right Column (6 cols): Quick Presets + Day Meal Breakdown + Workout + Apple Watch -->
             <div class="lg:col-span-6 space-y-6">
                 
                 <!-- ⚡ One-Tap Frequent Supplements / Drinks -->
@@ -508,7 +568,7 @@
                     </div>
                 </div>
 
-                <!-- 🏃 Workout & Activity Logger (New Dedicated Card for Col E) -->
+                <!-- 🏃 Workout & Activity Logger (Dedicated Card for Col E) -->
                 <div class="bg-fitness-card border border-fitness-border rounded-3xl p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-bold text-white flex items-center gap-2">
@@ -627,7 +687,7 @@
             </div>
         </section>
 
-        <!-- Bottom Section: Compact Google Sheet Sync Center & 10-Column TSV Log Table -->
+        <!-- Bottom Section: Direct Google Sheet Link & Sync Center + 10-Column TSV Log Table -->
         <section class="bg-fitness-card border border-fitness-border rounded-3xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5">
@@ -635,16 +695,20 @@
                         <i class="fa-solid fa-table"></i>
                     </div>
                     <div>
-                        <h2 class="text-sm sm:text-base font-bold text-white">🔗 Google Sheet 同步 & 10 欄 TSV 總表</h2>
-                        <p class="text-[11px] text-gray-400">直接同步或一鍵複製 TSV 貼入試算表 (Col A–J)</p>
+                        <h2 class="text-sm sm:text-base font-bold text-white">🔗 直連你的 Google Sheet & 10 欄 TSV 總表</h2>
+                        <p class="text-[11px] text-gray-400">Sheet ID: <code class="text-emerald-300">1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M</code> (gid=957814552)</p>
                     </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="https://docs.google.com/spreadsheets/d/1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                    <a href="https://docs.google.com/spreadsheets/d/1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M/edit?gid=957814552#gid=957814552" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                        <span>開啟 Google Sheet</span>
+                        <span>開啟你的 Google Sheet</span>
                     </a>
+                    <button type="button" onclick="pullFromGoogleSheet()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span>從 Sheet 讀取同步</span>
+                    </button>
                     <button id="copyAllTsvBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-copy"></i>
                         <span>複製全部 TSV</span>
@@ -656,41 +720,63 @@
                 </div>
             </div>
 
-            <!-- Compact Auto-Sync Bar -->
+            <!-- Direct Two-Way Sync Bar -->
             <div class="bg-fitness-surface/70 border border-fitness-border rounded-2xl p-3 space-y-2.5">
                 <div class="flex flex-col md:flex-row md:items-center gap-2">
                     <div class="flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-cloud-arrow-up text-emerald-400 text-xs"></i>
-                        <span class="text-xs font-bold text-gray-200">Apps Script 同步：</span>
+                        <span class="text-xs font-bold text-gray-200">寫入 Google Sheet (Apps Script)：</span>
                     </div>
                     <input type="url" id="gasWebAppUrlInput" placeholder="貼上 Web App 網址 (https://script.google.com/macros/s/.../exec)" class="flex-1 min-w-0 bg-fitness-card border border-fitness-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500">
                     <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="saveGasUrl()" class="px-2.5 py-1.5 rounded-xl bg-fitness-card hover:bg-gray-800 border border-fitness-border text-xs text-gray-200 font-semibold transition">儲存</button>
+                        <button type="button" onclick="saveGasUrl()" class="px-2.5 py-1.5 rounded-xl bg-fitness-card hover:bg-gray-800 border border-fitness-border text-xs text-gray-200 font-semibold transition">儲存網址</button>
                         <button type="button" id="syncCurrentRowBtn" onclick="syncToGoogleSheet('current')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1">
                             <i class="fa-solid fa-rotate"></i>
-                            <span>同步當日</span>
+                            <span>寫入當日</span>
                         </button>
                         <button type="button" id="syncAllRowsBtn" onclick="syncToGoogleSheet('all')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-1">
                             <i class="fa-solid fa-layer-group"></i>
-                            <span>同步全部</span>
+                            <span>寫入全部</span>
                         </button>
-                        <button type="button" onclick="toggleGasGuide()" class="px-2 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold transition" title="查看 Google Apps Script 設定碼">
+                        <button type="button" onclick="toggleGasGuide()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold transition flex items-center gap-1" title="查看專屬 Google Apps Script 設定碼">
                             <i class="fa-solid fa-code"></i>
+                            <span>設定碼</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Collapsible Apps Script Setup Code -->
+                <!-- Collapsible Apps Script Setup Code (Pre-configured for Tommy's Sheet ID) -->
                 <div id="gasGuideBox" class="hidden pt-2.5 border-t border-fitness-border space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <p class="text-[11px] text-gray-300">在 Google Sheet 按 <strong>「擴充功能 → Apps Script」</strong>，貼上程式碼並部署為「網頁應用程式」（存取權選「所有人」）：</p>
+                        <p class="text-[11px] text-gray-300">
+                            💡 <strong>讀取免設定</strong>（只要你個 Sheet 開咗「知道連結的任何人均可檢視」，撳上方「從 Sheet 讀取同步」即刻載入）。<br>
+                            💡 <strong>自動寫入設定</strong>：喺你個 Google Sheet 按 <strong>「擴充功能 → Apps Script」</strong>，貼上以下已綁定你試算表 ID 嘅程式碼並部署為「網頁應用程式」（存取權選「所有人」）：
+                        </p>
                         <button type="button" onclick="copyGasScriptCode()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold shrink-0">
                             <i class="fa-regular fa-copy mr-1"></i>複製 Script
                         </button>
                     </div>
-                    <pre id="gasScriptCodeBlock" class="bg-[#0D0F12] border border-fitness-border rounded-xl p-2.5 text-[11px] text-emerald-300 overflow-x-auto max-h-40 leading-relaxed font-mono">function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheets()[0];
+                    <pre id="gasScriptCodeBlock" class="bg-[#0D0F12] border border-fitness-border rounded-xl p-2.5 text-[11px] text-emerald-300 overflow-x-auto max-h-44 leading-relaxed font-mono">const SHEET_ID = '1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M';
+const TARGET_GID = 957814552;
+
+function getTargetSheet() {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheets = ss.getSheets();
+  for (var i = 0; i &lt; sheets.length; i++) {
+    if (sheets[i].getSheetId() === TARGET_GID) return sheets[i];
+  }
+  return sheets[0];
+}
+
+function doGet(e) {
+  var sheet = getTargetSheet();
+  var values = sheet.getDataRange().getDisplayValues();
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: values }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var sheet = getTargetSheet();
   var payload = JSON.parse(e.postData.contents);
   var rows = payload.rows || [];
   var lastRow = sheet.getLastRow();
@@ -699,7 +785,7 @@
   rows.forEach(function(r) {
     var targetRow = -1;
     for (var i = 0; i &lt; dateColValues.length; i++) {
-      if (dateColValues[i][0].trim() === r[0].trim()) {
+      if (dateColValues[i][0].trim() === String(r[0]).trim()) {
         targetRow = i + 1;
         break;
       }
@@ -745,6 +831,10 @@
     </main>
 
     <script>
+        // --- Target Google Sheet Constants ---
+        const GOOGLE_SHEET_ID = '1PuV-Larw1Z5tA-oIWYuddkzc4pewcq5svr2oj1c5E0M';
+        const GOOGLE_SHEET_GID = '957814552';
+
         // --- Default Pre-loaded Dataset (Rows 75 to 79) ---
         const DEFAULT_LOGS = [
             {
@@ -837,7 +927,7 @@
             }
         ];
 
-        const STORAGE_KEY = 'trailwalker_recovery_logs_v4';
+        const STORAGE_KEY = 'trailwalker_recovery_logs_v5';
         const TARGET_STORAGE_KEY = 'trailwalker_protein_target_v1';
         const GAS_URL_STORAGE_KEY = 'trailwalker_gas_webapp_url_v1';
         const GEMINI_KEY_STORAGE_KEY = 'trailwalker_gemini_api_key_v1';
@@ -879,6 +969,85 @@
             }
         }
 
+        // --- Direct Google Sheet Read (via Google Visualization JSONP/CSV endpoint) ---
+        window.pullFromGoogleSheet = async function() {
+            showToast('正在從 Google Sheet 讀取最新資料...');
+            const csvUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GOOGLE_SHEET_GID}`;
+            try {
+                const res = await fetch(csvUrl);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const csvText = await res.text();
+                const rows = parseCSV(csvText);
+
+                const parsedLogs = [];
+                rows.forEach((cols, rIdx) => {
+                    const dateStr = (cols[0] || '').trim();
+                    // Match YYYY-MM-DD or YYYY/M/D date rows
+                    if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(dateStr)) {
+                        const normDate = dateStr.replace(/\//g, '-').replace(/-(\d)(?=-|$)/g, '-0$1');
+                        const intake = parseFloat((cols[2] || '0').replace(/,/g, '')) || 0;
+                        const protein = parseFloat((cols[3] || '0').replace(/,/g, '')) || 0;
+                        const exercise = (cols[4] || '').trim() || '進行中';
+                        const move = parseInt((cols[5] || '0').replace(/,/g, ''), 10) || 0;
+                        const steps = parseInt((cols[6] || '0').replace(/,/g, ''), 10) || 0;
+                        const totalBurn = parseInt((cols[7] || '0').replace(/,/g, ''), 10) || 0;
+                        const notes = (cols[9] || '').trim();
+
+                        // Preserve local meals/photos if date already exists locally and notes match
+                        const existing = logs.find(l => l.date === normDate);
+                        parsedLogs.push({
+                            rowNum: rIdx + 1,
+                            date: normDate,
+                            dayOfWeek: (cols[1] || '').trim() || getChineseDayOfWeek(normDate),
+                            intake: Math.round(intake),
+                            protein: Number(protein.toFixed(1)),
+                            exercise,
+                            workouts: existing ? (existing.workouts || []) : [],
+                            move,
+                            steps,
+                            totalBurn,
+                            notes,
+                            meals: (existing && existing.meals && existing.meals.length > 0)
+                                ? existing.meals
+                                : (notes ? [{ category: '試算表匯入', desc: notes, kcal: Math.round(intake), protein: Number(protein.toFixed(1)), consumedPct: 100 }] : [])
+                        });
+                    }
+                });
+
+                if (parsedLogs.length > 0) {
+                    logs = parsedLogs;
+                    selectedIndex = logs.length - 1;
+                    saveState();
+                    renderAll();
+                    showToast(`成功從 Google Sheet 同步 ${parsedLogs.length} 日紀錄！`);
+                } else {
+                    showToast('試算表中找不到日期格式 (YYYY-MM-DD) 嘅資料列', true);
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('讀取失敗：請確認 Google Sheet 共用權限設為「知道連結的任何人均可檢視」', true);
+            }
+        };
+
+        function parseCSV(str) {
+            const arr = [];
+            let quote = false;
+            let row = 0, col = 0;
+            for (let c = 0; c < str.length; c++) {
+                let cc = str[c], nc = str[c + 1];
+                arr[row] = arr[row] || [];
+                arr[row][col] = arr[row][col] || '';
+                if (cc === '"' && quote && nc === '"') { arr[row][col] += cc; ++c; continue; }
+                if (cc === '"') { quote = !quote; continue; }
+                if (cc === ',' && !quote) { ++col; continue; }
+                if (cc === '\r' && nc === '\n' && !quote) { ++row; col = 0; ++c; continue; }
+                if (cc === '\n' && !quote) { ++row; col = 0; continue; }
+                if (cc === '\r' && !quote) { ++row; col = 0; continue; }
+                arr[row][col] += cc;
+            }
+            return arr;
+        }
+
         // --- Toast & Modals ---
         function showToast(msg, isError = false) {
             const toast = document.getElementById('toast');
@@ -894,7 +1063,7 @@
             toast.classList.remove('translate-y-24', 'opacity-0');
             setTimeout(() => {
                 toast.classList.add('translate-y-24', 'opacity-0');
-            }, 3000);
+            }, 3400);
         }
 
         function openConfirmModal(title, desc, onConfirm) {
@@ -964,7 +1133,7 @@
             modal.classList.remove('flex');
         };
 
-        // --- Input Mode & Gemini AI Analysis ---
+        // --- Input Mode & Gemini AI Analysis (API + Free Web Gemini Workflow) ---
         window.setInputMode = function(mode) {
             currentInputMode = mode;
             const textBtn = document.getElementById('modeTextBtn');
@@ -990,19 +1159,69 @@
                 photoGrid.classList.remove('hidden');
                 photoGrid.classList.add('grid', 'grid-cols-1');
                 afterSlot.classList.add('hidden');
-                beforeLabel.textContent = '點擊影相 或 揀選食物/標籤相片';
+                beforeLabel.textContent = '食物 / 營養標籤相片';
             } else {
                 compareBtn.className = 'py-2 px-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5';
                 textPanel.classList.add('hidden');
                 photoGrid.classList.remove('hidden');
                 photoGrid.classList.add('grid', 'grid-cols-1', 'sm:grid-cols-2');
                 afterSlot.classList.remove('hidden');
-                beforeLabel.textContent = '點擊影相：開餐前完整食物相片';
+                beforeLabel.textContent = '開餐前完整食物相片';
             }
         };
 
         window.fillTextExample = function(txt) {
             document.getElementById('aiTextPromptInput').value = txt;
+        };
+
+        // Free No-API Helper: Copy structured prompt & launch gemini.google.com
+        window.copyPromptAndOpenGemini = function() {
+            const userText = document.getElementById('aiTextPromptInput').value.trim();
+            let contextLine = '';
+            if (currentInputMode === 'text') {
+                contextLine = userText ? `食物描述：${userText}` : '（我陣間會貼上食物描述或相片）';
+            } else if (currentInputMode === 'compare') {
+                contextLine = '（我陣間會上傳「開餐前」同「食剩後」兩張相片，請比對食剩多少並計算實食比例）';
+            } else {
+                contextLine = '（我陣間會上傳食物相片，請估算整份熱量與蛋白質）';
+            }
+
+            const promptToCopy = `請以香港資深運動營養師身份，估算以下餐點的整份原本熱量(kcal)、整份原本蛋白質(g)及實食比例(consumedPct, 10-100)。請只輸出以下純 JSON 格式方便我貼回追蹤器，不要其他文字：\n{"category":"早餐/午餐/下午茶/晚餐/飲品/甜品","desc":"精簡食物名稱與食剩備註","fullKcal":整數,"fullProtein":小數1位,"consumedPct":整數}\n\n${contextLine}`;
+
+            fallbackCopyText(promptToCopy, '已複製 Gemini 專用指令！正為你開啟 Gemini 網頁版...');
+            document.getElementById('webGeminiPasteBox').classList.remove('hidden');
+            setTimeout(() => {
+                window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+            }, 600);
+        };
+
+        window.toggleWebPasteBox = function() {
+            document.getElementById('webGeminiPasteBox').classList.toggle('hidden');
+        };
+
+        window.parseWebGeminiResponse = function() {
+            const raw = document.getElementById('webGeminiResponseInput').value.trim();
+            if (!raw) {
+                showToast('請先貼上 Gemini 嘅回覆內容！', true);
+                return;
+            }
+            try {
+                const jsonMatch = raw.match(/\{[\s\S]*\}/);
+                if (!jsonMatch) throw new Error('找不到 JSON 格式');
+                const parsed = JSON.parse(jsonMatch[0]);
+
+                if (parsed.category) document.getElementById('mealCategory').value = parsed.category;
+                if (parsed.desc) document.getElementById('mealDesc').value = parsed.desc;
+                if (parsed.fullKcal !== undefined) document.getElementById('fullKcalInput').value = Math.round(parsed.fullKcal);
+                if (parsed.fullProtein !== undefined) document.getElementById('fullProteinInput').value = Number(parsed.fullProtein).toFixed(1);
+                setConsumedPct(parsed.consumedPct || 100);
+
+                document.getElementById('webGeminiResponseInput').value = '';
+                document.getElementById('webGeminiPasteBox').classList.add('hidden');
+                showToast('✅ 已成功解析 Gemini 回覆並填入下方表格！');
+            } catch (err) {
+                showToast('解析失敗，請確認貼上包含 {...} 嘅完整回覆', true);
+            }
         };
 
         window.analyzeWithGemini = async function() {
@@ -1016,7 +1235,15 @@
                 return;
             }
             if (currentInputMode !== 'text' && !uploadedPhotos.before) {
-                showToast('請先上傳或拍攝食物相片！', true);
+                showToast('請先影相或 Upload 食物相片！', true);
+                return;
+            }
+
+            const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || '').trim();
+            if (!apiKey) {
+                statusNote.textContent = '你未設定 API Key！請直接用下方「1. 複製指令開 Gemini」免費使用網頁版 Gemini，或按右上角填入 API Key。';
+                statusNote.className = 'text-[11px] text-amber-400 text-center font-medium';
+                showToast('未設定 API Key，可使用下方免費網頁版 Gemini 協作！', true);
                 return;
             }
 
@@ -1024,9 +1251,8 @@
             btn.classList.add('opacity-70', 'cursor-wait');
             btnText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Gemini AI 正在分析營養成分...</span>';
             statusNote.textContent = '正在連線 Gemini 進行營養分析，請稍候...';
-            statusNote.className = 'text-[11px] text-indigo-300 mt-1.5 text-center';
+            statusNote.className = 'text-[11px] text-indigo-300 text-center';
 
-            const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || '').trim();
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
             const sysInstruction = `你是香港資深運動營養師。請根據用戶輸入的廣東話食物描述或食物相片，估算整份原本熱量(kcal)、整份原本蛋白質(g)及實食比例(consumedPct, 10-100)。請只回傳純 JSON，不要任何 markdown 標記：{"category":"早餐/午餐/下午茶/晚餐/飲品/甜品","desc":"精簡食物名稱與食剩備註","fullKcal":整數,"fullProtein":小數1位,"consumedPct":整數}`;
@@ -1066,7 +1292,7 @@
                     setConsumedPct(parsed.consumedPct || 100);
 
                     statusNote.textContent = '✅ Gemini 估算完成！請核對下方數值後按「儲存」';
-                    statusNote.className = 'text-[11px] text-emerald-400 mt-1.5 text-center';
+                    statusNote.className = 'text-[11px] text-emerald-400 text-center';
                     showToast('Gemini AI 估算完成！');
                     success = true;
                 }
@@ -1075,14 +1301,14 @@
             }
 
             if (!success) {
-                statusNote.textContent = '未能連線 Gemini API（如在 Google Sites / 獨立網頁使用，請按右上角「API Key」填入你的金鑰，或直接手動輸入數值）';
-                statusNote.className = 'text-[11px] text-amber-400 mt-1.5 text-center';
-                showToast('請檢查 API Key 設定或手動輸入數值', true);
+                statusNote.textContent = 'API 連線失敗，請檢查 API Key 或改用下方免費網頁版 Gemini 協作';
+                statusNote.className = 'text-[11px] text-amber-400 text-center';
+                showToast('API 連線失敗，請改用免費網頁版協作或檢查 Key', true);
             }
 
             btn.disabled = false;
             btn.classList.remove('opacity-70', 'cursor-wait');
-            btnText.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>✨ Gemini 智能估算熱量與蛋白質</span>';
+            btnText.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>✨ Gemini API 自動估算（需 API Key）</span>';
         };
 
         // --- Image Compression Utility ---
@@ -1136,12 +1362,14 @@
         window.clearPhoto = function(slot) {
             uploadedPhotos[slot] = null;
             if (slot === 'before') {
-                document.getElementById('photoInputBefore').value = '';
+                document.getElementById('photoCamBefore').value = '';
+                document.getElementById('photoUploadBefore').value = '';
                 document.getElementById('imgBefore').src = '';
                 document.getElementById('previewBeforeEmpty').classList.remove('hidden');
                 document.getElementById('previewBeforeFilled').classList.add('hidden');
             } else {
-                document.getElementById('photoInputAfter').value = '';
+                document.getElementById('photoCamAfter').value = '';
+                document.getElementById('photoUploadAfter').value = '';
                 document.getElementById('imgAfter').src = '';
                 document.getElementById('previewAfterEmpty').classList.remove('hidden');
                 document.getElementById('previewAfterFilled').classList.add('hidden');
@@ -1707,7 +1935,8 @@
         window.syncToGoogleSheet = async function(scope) {
             const url = document.getElementById('gasWebAppUrlInput').value.trim();
             if (!url) {
-                showToast('請先貼上 Google Apps Script Web App 網址！', true);
+                document.getElementById('gasGuideBox').classList.remove('hidden');
+                showToast('請先依下方「設定碼」部署 Apps Script 並貼上網址！', true);
                 return;
             }
             const targetRows = scope === 'current'
@@ -1722,8 +1951,8 @@
                     body: JSON.stringify({ rows: targetRows })
                 });
                 showToast(scope === 'current'
-                    ? `已傳送當日 Row ${logs[selectedIndex].rowNum} 至 Google Sheet！`
-                    : `已傳送全部 ${targetRows.length} 日紀錄至 Google Sheet！`);
+                    ? `已傳送當日 Row ${logs[selectedIndex].rowNum} 至你的 Google Sheet！`
+                    : `已傳送全部 ${targetRows.length} 日紀錄至你的 Google Sheet！`);
             } catch (err) {
                 showToast('同步請求發送失敗，請檢查網址', true);
             }
